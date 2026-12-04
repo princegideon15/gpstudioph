@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GP Studio PH — Photography</title>
+<meta name="description" content="Photography for birthdays, weddings, christenings, portraits and products. Browse the portfolio, pick a package and book online.">
+<meta name="theme-color" content="#0d0d0e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GP Studio">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/flatpickr.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M4 17l5-4 4 3 3-2.5 4 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-svc" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7.5l1.5-3h5l1.5 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3.5v11m0 0l-4.2-4.2M12 14.5l4.2-4.2M4.5 15.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 7.5l7.5 5.5 7.5-5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="top">
+  <a class="brand" href="#home" aria-label="GP Studio PH home"><img src="assets/logo.png" alt="" width="36" height="36">GP Studio PH</a>
+  <div class="top-r">
+    <a class="soc" href="https://www.facebook.com/gpstudioph" target="_blank" rel="noopener">Facebook</a>
+    <a class="soc" href="https://www.instagram.com/gpstudioph" target="_blank" rel="noopener">Instagram</a>
+    <button class="btn btn-sm btn-line" id="install" type="button" hidden>Install app</button>
+  </div>
+</header>
+
+<main>
+<!-- HOME -->
+<section id="home" class="hero">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="vf" aria-hidden="true"><i></i><i></i><i></i><i></i><span>ƒ/1.8 · 1/250 · ISO 200</span></div>
+  <div class="focus" id="focus" aria-hidden="true"></div><div class="flash" id="flash" aria-hidden="true"></div>
+  <div class="wrap hero-in">
+    <h1>Photos worth keeping, from your golden hour to forever.</h1>
+    <p class="lede">Birthdays, weddings, christenings, portraits and product shoots. Browse recent work, pick a package, and get a ready-to-sign agreement in minutes.</p>
+    <div class="cta-row">
+      <a class="btn btn-gold" href="#book">Book a session</a>
+      <a class="btn btn-line" href="#portfolio">View portfolio</a>
+    </div>
+  </div>
+  <div class="reels" aria-hidden="true"><div class="reel r1"><div class="rt"></div></div><div class="reel r2"><div class="rt"></div></div></div>
+</section>
+
+<!-- PORTFOLIO -->
+<section id="portfolio" class="sec">
+  <div class="wrap">
+    <h2>Portfolio</h2>
+    <p class="sub">Albums from recent sessions. Tap one to see every photo, and follow <a href="https://www.instagram.com/gpstudioph" target="_blank" rel="noopener">@gpstudioph</a> for the full feed.</p>
+    <div class="chips" id="filters" role="tablist" aria-label="Filter portfolio"></div>
+    <div class="masonry" id="gallery"></div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services" class="sec">
+  <div class="wrap">
+    <h2>Services</h2>
+    <p class="sub">Photography only. Pick a package, choose your date, pay the downpayment and sign, all in one place.</p>
+  </div>
+  <nav class="subnav" id="subnav" aria-label="Services sections">
+    <div class="wrap">
+      <a href="#rates">Packages</a><a href="#availability">Availability</a><a href="#book">Book</a><a href="#pay">Payment</a><a href="#sign">Terms</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <div class="block" id="rates">
+      <h3>Packages &amp; rates</h3>
+      <p>Videography isn't included. Every package covers unlimited photos, with RAW and enhanced files uploaded to Google Drive within 1–3 days.</p>
+      <div class="pkg-grid">
+        <article class="pkg-card on" data-pick="A">
+          <h4>Package A — small events</h4>
+          <div class="pkg-price">₱4,500<span> starting</span></div>
+          <div class="pkg-hours">4 hours coverage</div>
+          <ul>
+            <li>Birthday, anniversary, christening</li>
+            <li>Housewarming, pre-wedding, civil wedding</li>
+            <li>Unlimited shots, RAW + enhanced photos</li>
+          </ul>
+          <button class="btn btn-line btn-full" type="button">Choose Package A</button>
+        </article>
+        <article class="pkg-card" data-pick="B">
+          <h4>Package B — creative photoshoot</h4>
+          <div class="pkg-price">₱2,500<span> starting</span></div>
+          <div class="pkg-hours">2 hours coverage</div>
+          <ul>
+            <li>Debut, model, or product shoot</li>
+            <li>Maternity shoot</li>
+            <li>Unlimited shots, RAW + enhanced photos</li>
+          </ul>
+          <button class="btn btn-line btn-full" type="button">Choose Package B</button>
+        </article>
+      </div>
+      <p class="note">Need more time on the day? Additional hours are ₱700 each, for either package.</p>
+      <p class="note">Out-of-town shoots aren't included in the starting rate above. Pricing varies depending on the location.</p>
+    </div>
+
+    <div class="block" id="availability">
+      <h3>Availability</h3>
+      <div class="avail-grid">
+        <div class="avail-card"><h4>Weekdays</h4><p>From 5:00 PM onwards.</p></div>
+        <div class="avail-card"><h4>Weekends</h4><p>Any time of day.</p></div>
+      </div>
+    </div>
+
+    <div class="block" id="book">
+      <h3>Book your session</h3>
+      <p>Fill this out and generate your agreement. A copy downloads as a PDF for both of us to keep.</p>
+
+      <div class="grid-3">
+        <div class="field"><label for="f-name">Full name</label><input type="text" id="f-name" autocomplete="name"><div class="err">Enter your full name.</div></div>
+        <div class="field"><label for="f-contact">Contact #</label><input type="tel" id="f-contact" placeholder="09XX XXX XXXX" autocomplete="tel"><div class="err">Enter a contact number.</div></div>
+        <div class="field"><label for="f-email">Email (optional)</label><input type="email" id="f-email" autocomplete="email" placeholder="you@example.com"><div class="hint">Add it to get a copy by email.</div><div class="err">Enter a valid email address.</div></div>
+      </div>
+
+      <div class="pkg-choice">
+        <div class="pkg-opt selected" data-pkg="A"><h4>Package A</h4><span>Small events — ₱4,500, 4 hrs</span></div>
+        <div class="pkg-opt" data-pkg="B"><h4>Package B</h4><span>Creative shoot — ₱2,500, 2 hrs</span></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field"><label for="f-event">Event</label><select id="f-event"></select></div>
+        <div class="field"><label for="f-location">Location</label><input type="text" id="f-location" placeholder="Exact address, or paste a Google Maps / Waze link"><div class="hint">Out-of-town shoots aren't included. Rates vary by location.</div><div class="err">Enter the event location or map link.</div></div>
+      </div>
+
+      <div class="grid-3">
+        <div class="field"><label for="f-eventdate">Event date</label><input type="text" id="f-eventdate" placeholder="Select date" readonly><div class="err">Choose the event date.</div></div>
+        <div class="field"><label for="f-starttime">Start time</label><select id="f-starttime"><option value="">Select time</option></select><div class="err">Choose a start time.</div><div class="weekday-warn" id="weekday-warn">Weekday bookings start from 5:00 PM. You can still submit, but confirm this works.</div></div>
+        <div class="field"><label for="f-endtime">End time (estimated)</label><input type="text" id="f-endtime" disabled><div class="hint">Package hours plus any extra hours.</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field"><label for="f-pax">Pax</label>
+          <div class="stepper"><button type="button" data-for="f-pax" data-step="-1" aria-label="Fewer guests">−</button><input type="number" id="f-pax" min="1" inputmode="numeric"><button type="button" data-for="f-pax" data-step="1" aria-label="More guests">+</button></div>
+          <div class="err">Enter number of pax.</div></div>
+        <div class="field"><label for="f-extra">Additional hours (₱700/hr)</label>
+          <div class="stepper"><button type="button" data-for="f-extra" data-step="-1" aria-label="Fewer hours">−</button><input type="number" id="f-extra" min="0" value="0" inputmode="numeric"><button type="button" data-for="f-extra" data-step="1" aria-label="More hours">+</button></div></div>
+      </div>
+
+      <div class="summary" id="summary">
+        <div class="summary-row"><span id="s-pkg-label">Package A — 4 hrs</span><span id="s-base">₱4,500</span></div>
+        <div class="summary-row"><span id="s-extra-label">Additional hours (0)</span><span id="s-extra">₱0</span></div>
+        <div class="summary-row total"><span>Total</span><span id="s-total">₱4,500</span></div>
+        <div class="summary-row"><span>Downpayment (50%) to confirm booking</span><span id="s-down">₱2,250</span></div>
+        <div class="summary-row"><span>Balance due on event day</span><span id="s-balance">₱2,250</span></div>
+      </div>
+    </div>
+
+    <div class="block" id="pay">
+      <h3>Payment</h3>
+      <p>Scan either QR code to send your 50% downpayment. Send a screenshot of your receipt to confirm your slot.</p>
+      <div class="pay-grid">
+        <div class="pay-card"><img src="assets/qr-landbank.jpg" alt="Landbank InstaPay QR code" loading="lazy"><h4>Landbank InstaPay</h4><div class="who">Gerard Paul Balde — Account XXXXXX8659</div><div class="fee-note">Transfer fees may apply.</div></div>
+        <div class="pay-card"><img src="assets/qr-gcash.jpg" alt="GCash QR code" loading="lazy"><h4>GCash</h4><div class="who">GE***D PA*L B. — 0917 681 ••••</div><div class="fee-note">Transfer fees may apply.</div></div>
+      </div>
+    </div>
+
+    <div class="block" id="sign">
+      <h3>Terms &amp; signature</h3>
+      <div class="terms">
+        Photography only, no videography. Unlimited shots; RAW and enhanced photos are uploaded to Google Drive within 1–3 days.
+        A 50% downpayment confirms the booking; the remaining balance is due on the day of the event, upon completion of service.
+        Out-of-town shoots aren't included in the starting rate and may vary depending on the location.
+      </div>
+      <div class="agree"><input type="checkbox" id="f-agree"><label for="f-agree">I agree to the package, schedule, and payment terms above.</label></div>
+      <div class="field">
+        <label>Signature</label>
+        <canvas id="sigpad"></canvas>
+        <div class="sig-actions"><span class="hint">Draw with your mouse or finger.</span><button type="button" id="sig-clear">Clear</button></div>
+        <div class="err" id="sig-err">Please sign before generating the agreement.</div>
+      </div>
+      <div class="cta-row">
+        <button class="btn btn-gold" id="gen-pdf" type="button"><svg class="ic" aria-hidden="true"><use href="#i-dl"/></svg>Download agreement (PDF)</button>
+        <button class="btn btn-line" id="send-mail" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Send via Email</button>
+      </div>
+      <p class="hint" style="margin-top:12px">“Send via Email” delivers your signed agreement to GP Studio PH, with a copy to you if you add your email above.</p>
+      <div class="status-msg" id="status"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  GP Studio PH · <a href="https://www.facebook.com/gpstudioph" target="_blank" rel="noopener">Facebook</a> · <a href="https://www.instagram.com/gpstudioph" target="_blank" rel="noopener">Instagram</a><br>Please like &amp; follow, thank you!<br><a href="#admin" id="open-admin" class="adm-link">Admin</a>
+</footer>
+
+<nav class="dock" id="dock" aria-label="Main">
+  <a href="#home" data-s="home"><svg><use href="#i-home"/></svg><span>Home</span></a>
+  <a href="#portfolio" data-s="portfolio"><svg><use href="#i-img"/></svg><span>Portfolio</span></a>
+  <a href="#services" data-s="services"><svg><use href="#i-svc"/></svg><span>Services</span></a>
+  <a href="#book" class="dock-cta"><svg><use href="#i-cal"/></svg><span>Book</span></a>
+</nav>
+
+<dialog id="album" class="sheet" aria-label="Album">
+  <div class="sh-head"><div><h3 id="album-title"></h3><small id="album-meta"></small></div><button type="button" class="sh-x" id="album-x" aria-label="Close">×</button></div>
+  <div class="sh-body" id="album-body"></div>
+</dialog>
+<dialog id="admin" class="sheet" aria-label="Admin">
+  <div class="sh-head"><div><h3 id="admin-title">Admin</h3></div><button type="button" class="sh-x" id="admin-x" aria-label="Close">×</button></div>
+  <div class="sh-body" id="admin-body"></div>
+</dialog>
+<dialog id="lb" aria-label="Portfolio viewer">
+  <button class="lb-x" type="button" id="lb-x" aria-label="Close">×</button>
+  <button class="lb-n lb-prev" type="button" id="lb-prev" aria-label="Previous">‹</button>
+  <figure id="lb-fig"></figure>
+  <button class="lb-n lb-next" type="button" id="lb-next" aria-label="Next">›</button>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/flatpickr.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
