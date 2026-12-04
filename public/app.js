@@ -149,6 +149,49 @@ document.getElementById('sig-clear').addEventListener('click', function(){
   ctx.clearRect(0,0,canvas.width,canvas.height); hasSig = false;
 });
 
+/* ---------- Standard pop-up (success / failed / loading) ---------- */
+var POP_ICONS = {
+  ok:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  bad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  load:'<span class="spin"></span>'
+};
+var popCb = null;
+function showPopup(type, title, msg, onClose){
+  var d = document.getElementById('popup');
+  d.className = 'pop ' + type;
+  document.getElementById('pop-ic').innerHTML = POP_ICONS[type];
+  document.getElementById('pop-t').textContent = title;
+  document.getElementById('pop-m').textContent = msg || '';
+  document.getElementById('pop-ok').hidden = (type === 'load');
+  popCb = onClose || null;
+  if(!d.open) d.showModal();
+}
+(function(){
+  var d = document.getElementById('popup');
+  document.getElementById('pop-ok').addEventListener('click', function(){ d.close(); });
+  d.addEventListener('click', function(e){ if(e.target === d && !d.classList.contains('load')) d.close(); });
+  d.addEventListener('cancel', function(e){ if(d.classList.contains('load')) e.preventDefault(); });
+  d.addEventListener('close', function(){ var cb = popCb; popCb = null; if(cb) cb(); });
+})();
+function scrollToFirstProblem(){
+  var el = document.querySelector('.field.invalid') || (!hasSig ? document.getElementById('sigpad') : null);
+  if(el) el.scrollIntoView({ block:'center', behavior:'smooth' });
+}
+
+/* Clear a field's error as soon as it has a valid value */
+function clearInvalid(e){
+  var el = e.target, f = el.closest && el.closest('.field.invalid');
+  if(!f) return;
+  var v = (el.value || '').trim();
+  var ok = el.id === 'f-email' ? (!v || /^\S+@\S+\.\S+$/.test(v)) : !!v;
+  if(ok) f.classList.remove('invalid');
+}
+document.addEventListener('input', clearInvalid);
+document.addEventListener('change', clearInvalid);
+function clearSigError(){ if(hasSig) document.getElementById('sig-err').style.display = 'none'; }
+window.addEventListener('mouseup', clearSigError);
+window.addEventListener('touchend', clearSigError);
+
 function validate(){
   var ok = true;
   var reqs = [
@@ -167,23 +210,23 @@ function validate(){
 }
 
 function buildAgreement(mode){
-  var status = document.getElementById('status');
-  status.className = 'status-msg';
-  if(!document.getElementById('f-agree').checked){
-    status.textContent = 'Please check the agreement box before generating your PDF.';
-    status.classList.add('bad','show');
+  var agreed = document.getElementById('f-agree').checked;
+  if(!validate()){
+    showPopup('bad', 'Some details are missing', agreed
+      ? 'Please complete the highlighted fields and sign before continuing.'
+      : 'Please complete the highlighted fields, sign, and tick the agreement box.', scrollToFirstProblem);
     return;
   }
-  if(!validate()){
-    status.textContent = 'A few fields still need your input — check the highlighted ones above.';
-    status.classList.add('bad','show');
+  if(!agreed){
+    showPopup('bad', 'Agreement needed', 'Please tick the agreement box to continue.', function(){
+      document.getElementById('f-agree').scrollIntoView({ block:'center', behavior:'smooth' });
+    });
     return;
   }
   var emailEl = document.getElementById('f-email');
   if(mode === 'email' && emailEl.value && !/^\S+@\S+\.\S+$/.test(emailEl.value.trim())){
     emailEl.closest('.field').classList.add('invalid');
-    status.textContent = 'That email address doesn\u2019t look right. Fix it, or clear it to send without a copy.';
-    status.classList.add('bad','show');
+    showPopup('bad', 'Check your email address', 'That address doesn\u2019t look right. Fix it, or clear it to send without a copy.', scrollToFirstProblem);
     return;
   } else { emailEl.closest('.field').classList.remove('invalid'); }
   var pkg = PACKAGES[selectedPkg];
@@ -266,7 +309,7 @@ function buildAgreement(mode){
   var fname = 'GP-Studio-PH-Agreement-' + (document.getElementById('f-name').value.trim().replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'Client') + '.pdf';
   if(mode === 'email'){
     var dv = document.getElementById('f-eventdate').value;
-    sendAgreement(doc, fname, status, {
+    sendAgreement(doc, fname, {
       name: document.getElementById('f-name').value.trim(),
       contact: document.getElementById('f-contact').value.trim(),
       email: emailEl.value.trim(),
@@ -282,38 +325,37 @@ function buildAgreement(mode){
     return;
   }
   doc.save(fname);
-  status.textContent = 'Your agreement downloaded. See you at the shoot!';
-  status.classList.add('ok','show');
+  showPopup('ok', 'Agreement downloaded', 'Your signed agreement was saved as ' + fname + '. See you at the shoot!');
 }
 
 /* Send the signed agreement through the Google Apps Script mailer (see apps-script/Code.gs) */
-function sendAgreement(doc, fname, status, d){
+function sendAgreement(doc, fname, d){
   var cfg = window.GP_CONFIG || {}, btn = document.getElementById('send-mail');
   var subject = 'Booking agreement: ' + d.name + ' (' + d.event + ', ' + d.eventDate + ')';
-  function fallback(why){
+  function fallback(title, why){
     doc.save(fname);
     var body = 'Hi GP Studio PH,\n\nI would like to confirm my booking.\n\nName: ' + d.name + '\nContact: ' + d.contact +
       '\nPackage: ' + d.package + '\nEvent: ' + d.event + '\nDate: ' + d.eventDate + '\nTime: ' + d.startTime + ' to ' + d.endTime +
       '\nLocation: ' + d.location + '\nPax: ' + d.pax + '\nTotal: ' + d.total + '\nDownpayment: ' + d.down +
       '\n\nMy signed agreement (' + fname + ') is attached.';
-    status.textContent = why + ' The PDF was saved to your device. Attach it to the email that just opened.';
-    status.className = 'status-msg bad show';
+    showPopup('bad', title, why + ' Your PDF was saved to your device. Attach it to the email that just opened.');
     location.href = 'mailto:' + (cfg.ownerEmail || '') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
   }
-  if(!cfg.mailUrl){ fallback('Email sending isn\u2019t set up yet.'); return; }
+  if(!cfg.mailUrl){ fallback('Email isn\u2019t set up yet', 'Automatic sending isn\u2019t available right now.'); return; }
   d.secret = cfg.mailSecret || '';
   d.filename = fname;
   d.pdfBase64 = doc.output('datauristring').split(',')[1];
   btn.disabled = true; btn.classList.add('busy');
-  status.textContent = 'Sending your agreement\u2026'; status.className = 'status-msg show';
+  showPopup('load', 'Sending your agreement\u2026', 'Please wait a moment.');
   fetch(cfg.mailUrl, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(d) })
     .then(function(r){ return r.json(); })
     .then(function(j){
       if(!j.ok) throw new Error(j.error || 'Send failed');
-      status.textContent = d.email ? 'Sent! A copy is on its way to ' + d.email + '.' : 'Sent! We received your signed agreement.';
-      status.className = 'status-msg ok show';
+      showPopup('ok', 'Agreement sent', d.email
+        ? 'Your signed agreement was emailed to GP Studio PH. A copy is on its way to ' + d.email + '.'
+        : 'Your signed agreement was emailed to GP Studio PH. We\u2019ll be in touch soon.');
     })
-    .catch(function(){ fallback('We couldn\u2019t send it automatically.'); })
+    .catch(function(){ fallback('Couldn\u2019t send automatically', 'Something went wrong while sending.'); })
     .then(function(){ btn.disabled = false; btn.classList.remove('busy'); });
 }
 document.getElementById('gen-pdf').addEventListener('click', function(){ buildAgreement('download'); });
@@ -454,7 +496,6 @@ document.getElementById('send-mail').addEventListener('click', function(){ build
   }); });
   ['s-total','s-down','s-balance'].forEach(function(id){ var el=document.getElementById(id);
     new MutationObserver(function(){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }).observe(el,{childList:true,characterData:true,subtree:true}); });
-  $$('#gen-pdf,#send-mail').forEach(function(btn){ btn.addEventListener('click',function(){ setTimeout(function(){ var b=$('.field.invalid'); if(b) b.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'}); },60); }); });
 
   /* ---------- Admin: events + photo uploads ---------- */
   var ad=$('#admin'), ab=$('#admin-body'), acur=null;

@@ -189,7 +189,6 @@
         <button class="btn btn-line" id="send-mail" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Send via Email</button>
       </div>
       <p class="hint" style="margin-top:12px">“Send via Email” delivers your signed agreement to GP Studio PH, with a copy to you if you add your email above.</p>
-      <div class="status-msg" id="status"></div>
     </div>
   </div>
 </section>
@@ -206,6 +205,14 @@
   <a href="#book" class="dock-cta"><svg><use href="#i-cal"/></svg><span>Book</span></a>
 </nav>
 
+<dialog id="popup" class="pop" aria-live="assertive">
+  <div class="pop-card">
+    <div class="pop-ic" id="pop-ic"></div>
+    <h3 id="pop-t"></h3>
+    <p id="pop-m"></p>
+    <button class="btn btn-gold btn-full" id="pop-ok" type="button">OK</button>
+  </div>
+</dialog>
 <dialog id="album" class="sheet" aria-label="Album">
   <div class="sh-head"><div><h3 id="album-title"></h3><small id="album-meta"></small></div><button type="button" class="sh-x" id="album-x" aria-label="Close">×</button></div>
   <div class="sh-body" id="album-body"></div>
