@@ -765,6 +765,7 @@ document.getElementById('send-mail').addEventListener('click', function(){ build
   var NS = 'http://www.w3.org/2000/svg';
   var R = 26, C = 50;                      // aperture apothem / centre
   var PIVOT_Y = C + R * Math.tan(Math.PI / 6);   // blade pivot = hexagon corner
+  var SIZE = 44, HALF = SIZE / 2;          // cursor size (px)
   var MAX_CLOSE = 74;                      // degrees blades rotate when fully closed
   var HOVER_CLOSE = 22;                    // slightly stopped-down over links/buttons
 
@@ -781,7 +782,7 @@ document.getElementById('send-mail').addEventListener('click', function(){ build
   var ticks = '';
   for(var t = 0; t < 36; t++){ ticks += '<line x1="50" y1="3.5" x2="50" y2="' + (t%3===0?8:6.2) + '" transform="rotate(' + (t*10) + ' 50 50)"/>'; }
   el.innerHTML =
-    '<svg viewBox="0 0 100 100" width="56" height="56" overflow="visible">' +
+    '<svg viewBox="0 0 100 100" width="' + SIZE + '" height="' + SIZE + '" overflow="visible">' +
       '<defs>' +
         '<linearGradient id="lens-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9dcc3"/><stop offset=".5" stop-color="#9c8660"/><stop offset="1" stop-color="#d8c3a0"/></linearGradient>' +
         '<linearGradient id="lens-blade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3935"/><stop offset="1" stop-color="#17171a"/></linearGradient>' +
@@ -824,8 +825,9 @@ document.getElementById('send-mail').addEventListener('click', function(){ build
   var downAt = 0, releaseTimer = 0, pressed = false;
   var seen = false, onText = false, running = false, last = 0;
 
+  function place(){ el.style.transform = 'translate3d(' + (tx - HALF) + 'px,' + (ty - HALF) + 'px,0)'; }
   function draw(){
-    el.style.transform = 'translate3d(' + (x - 28) + 'px,' + (y - 28) + 'px,0)';
+    place();
     for(var i = 0; i < bladeEls.length; i++){
       bladeEls[i].setAttribute('transform',
         'rotate(' + (i * 60) + ' 50 50) rotate(' + (-alpha).toFixed(2) + ' ' + (C+R) + ' ' + PIVOT_Y.toFixed(2) + ')');
@@ -835,9 +837,8 @@ document.getElementById('send-mail').addEventListener('click', function(){ build
   }
   function frame(now){
     var dt = Math.min(48, now - (last || now)); last = now;
-    var kPos = reduce ? 1 : 1 - Math.pow(0.0009, dt / 1000);      // cursor follow
     var kBlade = reduce ? 1 : 1 - Math.pow(pressed ? 0.00001 : 0.0006, dt / 1000);   // snap shut fast, open smoothly
-    x += (tx - x) * kPos; y += (ty - y) * kPos;
+    x = tx; y = ty;                         // no follow lag: lens sits exactly on the pointer
     alpha += (target - alpha) * kBlade;
     draw();
     var moving = Math.abs(tx - x) > .05 || Math.abs(ty - y) > .05 || Math.abs(target - alpha) > .05;
@@ -856,13 +857,13 @@ document.getElementById('send-mail').addEventListener('click', function(){ build
   addEventListener('pointermove', function(e){
     if(e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
     if(!seen){ seen = true; x = e.clientX; y = e.clientY; }
-    tx = e.clientX; ty = e.clientY;
+    tx = e.clientX; ty = e.clientY; place();
     setBase(e); kick();
   }, { passive:true, capture:true });
 
   addEventListener('pointerdown', function(e){
     if(e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
-    tx = e.clientX; ty = e.clientY;
+    tx = e.clientX; ty = e.clientY; place();
     if(!seen){ seen = true; x = tx; y = ty; }
     setBase(e);
     pressed = true; downAt = performance.now(); clearTimeout(releaseTimer);
