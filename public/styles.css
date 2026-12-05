@@ -449,3 +449,14 @@ html.lens-on textarea{cursor:text !important}
   .rev-card{opacity:1;transform:none;filter:none;transition:none}
   .rev-ring .fg{transition:none}.rev-sum::after{animation:none}
 }
+
+
+/* ---------- payment methods ---------- */
+.pay-methods{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 18px}
+.pay-pill{display:inline-flex;align-items:center;gap:12px;padding:14px 22px 14px 16px;border:1px solid var(--line);border-radius:999px;background:var(--s1);font:500 16px var(--fb);color:var(--tx);
+  transition:transform .4s var(--ease),border-color .3s,background .3s;animation:payIn .7s var(--ease) both}
+.pay-pill:nth-child(2){animation-delay:.1s}.pay-pill:nth-child(3){animation-delay:.2s}
+.pay-pill:hover{transform:translateY(-3px);border-color:rgba(216,195,160,.45);background:var(--s2)}
+.pay-pill svg{width:26px;height:26px;fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@keyframes payIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.pay-pill{animation:none}}

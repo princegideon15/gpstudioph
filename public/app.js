@@ -240,7 +240,30 @@ function validate(){
   return ok;
 }
 
+/* QR codes for the agreement PDF (loaded once, kept out of the landing page) */
+var QR_SRC = { landbank:'assets/qr-landbank.jpg', gcash:'assets/qr-gcash.jpg' }, qrCache = null;
+var qrReady = (function(){
+  function load(src){
+    return new Promise(function(res){
+      var im = new Image();
+      im.onload = function(){
+        try{
+          var m = Math.min(1, 520 / Math.max(im.naturalWidth, im.naturalHeight));
+          var w = Math.round(im.naturalWidth * m), h = Math.round(im.naturalHeight * m);
+          var c = document.createElement('canvas'); c.width = w; c.height = h;
+          var cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(im, 0, 0, w, h);
+          res({ d:c.toDataURL('image/jpeg', .9), w:w, h:h });
+        }catch(e){ res(null); }
+      };
+      im.onerror = function(){ res(null); };
+      im.src = src;
+    });
+  }
+  return Promise.all([load(QR_SRC.landbank), load(QR_SRC.gcash)]).then(function(r){ qrCache = { landbank:r[0], gcash:r[1] }; });
+})();
+
 function buildAgreement(mode){
+  if(!qrCache){ qrReady.then(function(){ buildAgreement(mode); }); return; }
   var agreed = document.getElementById('f-agree').checked, privacy = document.getElementById('f-privacy').checked;
   if(!validate()){
     scrollToFirstProblem();
@@ -325,6 +348,32 @@ function buildAgreement(mode){
   row('Total', pesoPDF(total));
   row('Downpayment (50%)', pesoPDF(down));
   row('Balance', pesoPDF(balance));
+  y += 8;
+
+  sectionHeader('Payment');
+  para('Accepted payment methods: Cash, GCash, and bank transfer. A 50% downpayment confirms your booking, and the balance is due on the event day. Please send a screenshot of your receipt to confirm your slot.', 10, 8);
+  if(qrCache && (qrCache.landbank || qrCache.gcash)){
+    var box = 140, colW = width / 2, payItems = [
+      { k:'landbank', t:'Landbank InstaPay', s:'Gerard Paul Balde - Account XXXXXX8659' },
+      { k:'gcash', t:'GCash', s:'GE***D PA*L B. - 0917 681 XXXX' }
+    ];
+    need(box + 62);
+    var top = y;
+    payItems.forEach(function(it, i){
+      var cx = left + colW * i + colW / 2, im = qrCache[it.k], yy = top;
+      doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(20);
+      doc.text(it.t, cx, yy + 4, { align:'center' }); yy += 12;
+      if(im){
+        var sc = Math.min(box / im.w, box / im.h), iw = im.w * sc, ih = im.h * sc;
+        doc.addImage(im.d, 'JPEG', cx - iw / 2, yy, iw, ih); yy += ih + 12;
+      }
+      doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(90);
+      doc.text(it.s, cx, yy, { align:'center' }); yy += 11;
+      doc.text('Transfer fees may apply.', cx, yy, { align:'center' });
+    });
+    y = top + box + 52;
+    doc.setTextColor(20);
+  }
   y += 8;
 
   function para(text, size, gap, bold){
