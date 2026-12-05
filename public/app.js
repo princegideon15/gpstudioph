@@ -243,9 +243,7 @@ function validate(){
 function buildAgreement(mode){
   var agreed = document.getElementById('f-agree').checked, privacy = document.getElementById('f-privacy').checked;
   if(!validate()){
-    showPopup('bad', 'Some details are missing', (agreed && privacy)
-      ? 'Please complete the highlighted fields and sign before continuing.'
-      : 'Please complete the highlighted fields, sign, and tick both agreement boxes.', scrollToFirstProblem);
+    scrollToFirstProblem();
     return;
   }
   if(!agreed){
@@ -757,4 +755,253 @@ document.getElementById('send-mail').addEventListener('click', function(){ build
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)) addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
 
   loadEvents();
+})();
+
+
+/* ---------- Mechanical lens cursor (desktop / fine pointers only) ---------- */
+(function(){
+  if(!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var NS = 'http://www.w3.org/2000/svg';
+  var R = 26, C = 50;                      // aperture apothem / centre
+  var PIVOT_Y = C + R * Math.tan(Math.PI / 6);   // blade pivot = hexagon corner
+  var MAX_CLOSE = 74;                      // degrees blades rotate when fully closed
+  var HOVER_CLOSE = 22;                    // slightly stopped-down over links/buttons
+
+  /* build the lens */
+  var el = document.createElement('div');
+  el.id = 'lens'; el.setAttribute('aria-hidden', 'true');
+  var blades = '';
+  for(var k = 0; k < 6; k++){
+    blades += '<g class="bl" data-k="' + k + '"><path d="M' + (C+R) + ' ' + PIVOT_Y.toFixed(2) +
+      ' L' + (C+R) + ' ' + (PIVOT_Y-2*R*Math.tan(Math.PI/6)-1).toFixed(2) +
+      ' L' + (C+R+4) + ' ' + (PIVOT_Y-2*R*Math.tan(Math.PI/6)-5).toFixed(2) +
+      ' L100 ' + (PIVOT_Y-2*R*Math.tan(Math.PI/6)-5).toFixed(2) + ' L100 ' + PIVOT_Y.toFixed(2) + 'Z"/></g>';
+  }
+  var ticks = '';
+  for(var t = 0; t < 36; t++){ ticks += '<line x1="50" y1="3.5" x2="50" y2="' + (t%3===0?8:6.2) + '" transform="rotate(' + (t*10) + ' 50 50)"/>'; }
+  el.innerHTML =
+    '<svg viewBox="0 0 100 100" width="56" height="56" overflow="visible">' +
+      '<defs>' +
+        '<linearGradient id="lens-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9dcc3"/><stop offset=".5" stop-color="#9c8660"/><stop offset="1" stop-color="#d8c3a0"/></linearGradient>' +
+        '<linearGradient id="lens-blade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3935"/><stop offset="1" stop-color="#17171a"/></linearGradient>' +
+        '<clipPath id="lens-clip"><circle cx="50" cy="50" r="35"/></clipPath>' +
+      '</defs>' +
+      '<circle cx="50" cy="50" r="47" fill="rgba(13,13,14,.55)"/>' +
+      '<g class="ring">' +
+        '<circle cx="50" cy="50" r="46" fill="none" stroke="url(#lens-metal)" stroke-width="3.2"/>' +
+        '<g stroke="#d8c3a0" stroke-width="1.4" stroke-linecap="round" opacity=".85">' + ticks + '</g>' +
+        '<circle cx="50" cy="50" r="38" fill="none" stroke="#2a2823" stroke-width="3"/>' +
+        '<circle cx="50" cy="50" r="36.5" fill="none" stroke="url(#lens-metal)" stroke-width="1.2"/>' +
+      '</g>' +
+      '<g clip-path="url(#lens-clip)" class="blades" fill="url(#lens-blade)" stroke="#d8c3a0" stroke-width=".9" stroke-linejoin="round">' + blades + '</g>' +
+      '<circle cx="50" cy="50" r="1.6" fill="#d8c3a0" class="dot"/>' +
+    '</svg>';
+
+  var supportsPopover = typeof HTMLElement !== 'undefined' && 'popover' in HTMLElement.prototype;
+  if(supportsPopover) el.setAttribute('popover', 'manual');
+  document.body.appendChild(el);
+
+  var bladeEls = el.querySelectorAll('.bl'), ringEl = el.querySelector('.ring'), svgEl = el.querySelector('svg');
+  function promote(){            /* keep the lens above open dialogs (top layer) */
+    if(!supportsPopover) return;
+    try{ el.hidePopover(); el.showPopover(); }catch(e){}
+  }
+  promote();
+  var mo = new MutationObserver(function(muts){
+    for(var i = 0; i < muts.length; i++){
+      var tg = muts[i].target;
+      if(tg.tagName === 'DIALOG' && tg.hasAttribute('open')){ promote(); break; }
+    }
+  });
+  mo.observe(document.body, { subtree:true, attributes:true, attributeFilter:['open'] });
+
+  document.documentElement.classList.add('lens-on');
+
+  /* state */
+  var x = -100, y = -100, tx = x, ty = y;
+  var alpha = 0, target = 0, base = 0;     // blade close angle (deg)
+  var downAt = 0, releaseTimer = 0, pressed = false;
+  var seen = false, onText = false, running = false, last = 0;
+
+  function draw(){
+    el.style.transform = 'translate3d(' + (x - 28) + 'px,' + (y - 28) + 'px,0)';
+    for(var i = 0; i < bladeEls.length; i++){
+      bladeEls[i].setAttribute('transform',
+        'rotate(' + (i * 60) + ' 50 50) rotate(' + (-alpha).toFixed(2) + ' ' + (C+R) + ' ' + PIVOT_Y.toFixed(2) + ')');
+    }
+    ringEl.setAttribute('transform', 'rotate(' + (alpha * 0.55).toFixed(2) + ' 50 50)');
+    svgEl.style.transform = 'scale(' + (1 - alpha / MAX_CLOSE * 0.12).toFixed(3) + ')';
+  }
+  function frame(now){
+    var dt = Math.min(48, now - (last || now)); last = now;
+    var kPos = reduce ? 1 : 1 - Math.pow(0.0009, dt / 1000);      // cursor follow
+    var kBlade = reduce ? 1 : 1 - Math.pow(pressed ? 0.00001 : 0.0006, dt / 1000);   // snap shut fast, open smoothly
+    x += (tx - x) * kPos; y += (ty - y) * kPos;
+    alpha += (target - alpha) * kBlade;
+    draw();
+    var moving = Math.abs(tx - x) > .05 || Math.abs(ty - y) > .05 || Math.abs(target - alpha) > .05;
+    if(moving) requestAnimationFrame(frame); else { running = false; last = 0; }
+  }
+  function kick(){ if(!running){ running = true; requestAnimationFrame(frame); } }
+
+  function setBase(e){
+    var t = e && e.target && e.target.closest ? e.target : null;
+    onText = !!(t && t.closest('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([readonly]):not([type=range]), textarea, [contenteditable=""], [contenteditable="true"]'));
+    el.classList.toggle('hide', onText || !seen);
+    base = (t && t.closest('a, button, select, label, summary, [role=button], .pkg-opt, .pkg-card, .tile, .chip, .adm-row, .drop, input[readonly], input[type=checkbox], input[type=radio]')) ? HOVER_CLOSE : 0;
+    if(!pressed) target = base;
+  }
+
+  addEventListener('pointermove', function(e){
+    if(e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+    if(!seen){ seen = true; x = e.clientX; y = e.clientY; }
+    tx = e.clientX; ty = e.clientY;
+    setBase(e); kick();
+  }, { passive:true, capture:true });
+
+  addEventListener('pointerdown', function(e){
+    if(e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+    tx = e.clientX; ty = e.clientY;
+    if(!seen){ seen = true; x = tx; y = ty; }
+    setBase(e);
+    pressed = true; downAt = performance.now(); clearTimeout(releaseTimer);
+    target = MAX_CLOSE;                    // shutter closes
+    el.classList.add('press'); kick();
+  }, { capture:true });
+
+  function release(){
+    if(!pressed) return;
+    var wait = Math.max(0, 130 - (performance.now() - downAt));   // let quick taps fully close first
+    clearTimeout(releaseTimer);
+    releaseTimer = setTimeout(function(){
+      pressed = false; target = base; el.classList.remove('press'); kick();
+    }, wait);
+  }
+  addEventListener('pointerup', release, { capture:true });
+  addEventListener('pointercancel', release, { capture:true });
+  addEventListener('blur', release);
+
+  document.documentElement.addEventListener('mouseleave', function(){ el.classList.add('hide'); });
+  document.documentElement.addEventListener('mouseenter', function(){ if(seen && !onText) el.classList.remove('hide'); });
+
+  el.classList.add('hide'); draw();
+})();
+
+
+/* ---------- Reviews panel (Facebook) ---------- */
+(function(){
+  var sec = document.getElementById('reviews');
+  var data = (window.REVIEWS || []).filter(function(r){ return r && r.name && r.text; });
+  if(!sec || !data.length) return;
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var track = document.getElementById('rev-track'), ctl = document.getElementById('rev-ctl');
+  var prev = document.getElementById('rev-prev'), next = document.getElementById('rev-next');
+  var bar = document.getElementById('rev-bar'), nEl = document.getElementById('rev-n');
+  if(window.REVIEWS_URL) document.getElementById('rev-link').href = window.REVIEWS_URL;
+
+  var THUMB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v10H3.5V10H7zm0 0l3.6-7.2A2.4 2.4 0 0 1 13 5.2V9h5.4a2 2 0 0 1 2 2.3l-1.1 7a2 2 0 0 1-2 1.7H7"/></svg>';
+  function el(tag, cls, text){ var n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = text; return n; }
+  function hue(str){ var h = 0; for(var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360; return h; }
+
+  /* summary */
+  var recs = data.filter(function(r){ return r.rec !== false; }).length;
+  var pct = Math.round(recs / data.length * 100);
+  document.getElementById('rev-count').textContent = data.length + (data.length === 1 ? ' review' : ' reviews') + ' on Facebook';
+
+  /* cards */
+  data.forEach(function(r){
+    var card = el('article', 'rev-card');
+    var head = el('div', 'rev-head');
+    var av = el('div', 'rev-av', r.name.trim().charAt(0).toUpperCase());
+    var h = hue(r.name);
+    av.style.background = 'linear-gradient(135deg,hsl(' + h + ' 34% 40%),hsl(' + ((h + 40) % 360) + ' 30% 22%))';
+    var who = el('div', 'rev-who'); who.appendChild(el('b', '', r.name));
+    if(r.date) who.appendChild(el('small', '', r.date));
+    head.appendChild(av); head.appendChild(who);
+    var txt = el('p', 'rev-text', r.text.trim());
+    var badge = el('span', 'rev-badge' + (r.rec === false ? ' no' : ''));
+    badge.innerHTML = THUMB; badge.appendChild(document.createTextNode(r.rec === false ? 'Doesn\u2019t recommend' : 'Recommends'));
+    card.appendChild(head); card.appendChild(txt);
+    card._txt = txt; card._badge = badge;
+    track.appendChild(card);
+  });
+  var cards = [].slice.call(track.children);
+  cards.forEach(function(c){ c.appendChild(c._badge); });
+
+  /* "Read more" only where the text is actually clamped */
+  function addMore(){
+    cards.forEach(function(c){
+      if(c._more || c.classList.contains('open')) return;
+      var t = c._txt;
+      if(t.scrollHeight > t.clientHeight + 2){
+        var b = el('button', 'rev-more', 'Read more'); b.type = 'button';
+        b.addEventListener('click', function(){ var o = c.classList.toggle('open'); b.textContent = o ? 'Show less' : 'Read more'; update(); });
+        c.insertBefore(b, c._badge); c._more = b;
+      }
+    });
+  }
+
+  /* count-up + ring */
+  var ringDone = false;
+  function runRing(){
+    if(ringDone) return; ringDone = true;
+    var fg = document.getElementById('rev-fg'), out = document.getElementById('rev-pct');
+    fg.style.strokeDashoffset = (326.73 * (1 - pct / 100)).toFixed(2);
+    if(reduce){ out.textContent = pct + '%'; return; }
+    var t0 = performance.now(), D = 1500;
+    (function tick(now){ var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      out.textContent = Math.round(pct * e) + '%'; if(k < 1) requestAnimationFrame(tick); })(t0);
+  }
+
+  /* staggered reveal as cards enter view */
+  function reveal(c, i){
+    c.style.setProperty('--d', (reduce ? 0 : i * 110) + 'ms');
+    c.classList.add('on');
+    setTimeout(function(){ c.classList.add('done'); }, reduce ? 0 : i * 110 + 850);
+  }
+  if('IntersectionObserver' in window){
+    var cio = new IntersectionObserver(function(es){
+      var i = 0;
+      es.forEach(function(en){ if(en.isIntersecting){ reveal(en.target, i++); cio.unobserve(en.target); } });
+    }, { threshold: .25 });
+    cards.forEach(function(c){ cio.observe(c); });
+    var rio = new IntersectionObserver(function(es){ es.forEach(function(en){ if(en.isIntersecting){ runRing(); rio.disconnect(); } }); }, { threshold: .3 });
+    rio.observe(document.querySelector('.rev-sum'));
+  } else { cards.forEach(function(c, i){ reveal(c, 0); }); runRing(); }
+
+  /* carousel controls */
+  function step(){ return cards[0].getBoundingClientRect().width + 14; }
+  function go(dir){ track.scrollBy({ left: dir * step(), behavior: reduce ? 'auto' : 'smooth' }); }
+  prev.addEventListener('click', function(){ go(-1); pause(9000); });
+  next.addEventListener('click', function(){ go(1); pause(9000); });
+
+  var raf = 0;
+  function update(){
+    var max = track.scrollWidth - track.clientWidth;
+    ctl.classList.toggle('solo', max <= 4);
+    var ratio = max > 4 ? (track.scrollLeft + track.clientWidth) / track.scrollWidth : 1;
+    bar.style.setProperty('--rp', ratio.toFixed(3));
+    var n = max > 4 ? Math.min(cards.length, Math.round(track.scrollLeft / step()) + 1) : cards.length;
+    nEl.textContent = n + ' / ' + cards.length;
+    prev.disabled = track.scrollLeft <= 4; next.disabled = track.scrollLeft >= max - 4;
+  }
+  track.addEventListener('scroll', function(){ if(!raf) raf = requestAnimationFrame(function(){ raf = 0; update(); }); }, { passive:true });
+  addEventListener('resize', function(){ addMore(); update(); });
+
+  /* gentle autoplay: only while visible and not being used */
+  var hold = 0, inView = false;
+  function pause(ms){ hold = Date.now() + ms; }
+  ['mouseenter', 'focusin', 'touchstart', 'pointerdown'].forEach(function(ev){ track.addEventListener(ev, function(){ pause(12000); }, { passive:true }); });
+  if('IntersectionObserver' in window) new IntersectionObserver(function(es){ inView = es[0].isIntersecting; }, { threshold: .4 }).observe(track);
+  if(!reduce) setInterval(function(){
+    if(!inView || document.hidden || Date.now() < hold || track.matches(':hover')) return;
+    var max = track.scrollWidth - track.clientWidth;
+    if(max <= 4) return;
+    if(track.scrollLeft >= max - 4) track.scrollTo({ left: 0, behavior: 'smooth' }); else go(1);
+  }, 5200);
+
+  sec.hidden = false;
+  addMore(); update();
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ addMore(); update(); });
 })();
