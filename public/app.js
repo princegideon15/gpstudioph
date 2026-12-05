@@ -948,20 +948,17 @@ document.getElementById('send-mail').addEventListener('click', function(){ build
   var track = document.getElementById('rev-track'), ctl = document.getElementById('rev-ctl');
   var prev = document.getElementById('rev-prev'), next = document.getElementById('rev-next');
   var bar = document.getElementById('rev-bar'), nEl = document.getElementById('rev-n');
-  if(window.REVIEWS_URL) document.getElementById('rev-link').href = window.REVIEWS_URL;
+  var FB = window.REVIEWS_URL || 'https://www.facebook.com/gpstudioph/reviews';
 
   var THUMB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v10H3.5V10H7zm0 0l3.6-7.2A2.4 2.4 0 0 1 13 5.2V9h5.4a2 2 0 0 1 2 2.3l-1.1 7a2 2 0 0 1-2 1.7H7"/></svg>';
   function el(tag, cls, text){ var n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = text; return n; }
   function hue(str){ var h = 0; for(var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360; return h; }
 
-  /* summary */
-  var recs = data.filter(function(r){ return r.rec !== false; }).length;
-  var pct = Math.round(recs / data.length * 100);
-  document.getElementById('rev-count').textContent = data.length + (data.length === 1 ? ' review' : ' reviews') + ' on Facebook';
-
-  /* cards */
+  /* cards: every review is a link to the Facebook reviews page */
   data.forEach(function(r){
-    var card = el('article', 'rev-card');
+    var card = el('a', 'rev-card');
+    card.href = r.url || FB; card.target = '_blank'; card.rel = 'noopener';
+    card.setAttribute('aria-label', 'Read ' + r.name.trim() + '\u2019s review on Facebook (opens in a new tab)');
     var head = el('div', 'rev-head');
     var av = el('div', 'rev-av', r.name.trim().charAt(0).toUpperCase());
     var h = hue(r.name);
@@ -972,37 +969,11 @@ document.getElementById('send-mail').addEventListener('click', function(){ build
     var txt = el('p', 'rev-text', r.text.trim());
     var badge = el('span', 'rev-badge' + (r.rec === false ? ' no' : ''));
     badge.innerHTML = THUMB; badge.appendChild(document.createTextNode(r.rec === false ? 'Doesn\u2019t recommend' : 'Recommends'));
-    card.appendChild(head); card.appendChild(txt);
-    card._txt = txt; card._badge = badge;
+    var foot = el('div', 'rev-foot'); foot.appendChild(badge); foot.appendChild(el('span', 'rev-go', 'Facebook \u2197'));
+    card.appendChild(head); card.appendChild(txt); card.appendChild(foot);
     track.appendChild(card);
   });
   var cards = [].slice.call(track.children);
-  cards.forEach(function(c){ c.appendChild(c._badge); });
-
-  /* "Read more" only where the text is actually clamped */
-  function addMore(){
-    cards.forEach(function(c){
-      if(c._more || c.classList.contains('open')) return;
-      var t = c._txt;
-      if(t.scrollHeight > t.clientHeight + 2){
-        var b = el('button', 'rev-more', 'Read more'); b.type = 'button';
-        b.addEventListener('click', function(){ var o = c.classList.toggle('open'); b.textContent = o ? 'Show less' : 'Read more'; update(); });
-        c.insertBefore(b, c._badge); c._more = b;
-      }
-    });
-  }
-
-  /* count-up + ring */
-  var ringDone = false;
-  function runRing(){
-    if(ringDone) return; ringDone = true;
-    var fg = document.getElementById('rev-fg'), out = document.getElementById('rev-pct');
-    fg.style.strokeDashoffset = (326.73 * (1 - pct / 100)).toFixed(2);
-    if(reduce){ out.textContent = pct + '%'; return; }
-    var t0 = performance.now(), D = 1500;
-    (function tick(now){ var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
-      out.textContent = Math.round(pct * e) + '%'; if(k < 1) requestAnimationFrame(tick); })(t0);
-  }
 
   /* staggered reveal as cards enter view */
   function reveal(c, i){
@@ -1016,9 +987,7 @@ document.getElementById('send-mail').addEventListener('click', function(){ build
       es.forEach(function(en){ if(en.isIntersecting){ reveal(en.target, i++); cio.unobserve(en.target); } });
     }, { threshold: .25 });
     cards.forEach(function(c){ cio.observe(c); });
-    var rio = new IntersectionObserver(function(es){ es.forEach(function(en){ if(en.isIntersecting){ runRing(); rio.disconnect(); } }); }, { threshold: .3 });
-    rio.observe(document.querySelector('.rev-sum'));
-  } else { cards.forEach(function(c, i){ reveal(c, 0); }); runRing(); }
+  } else { cards.forEach(function(c){ reveal(c, 0); }); }
 
   /* carousel controls */
   function step(){ return cards[0].getBoundingClientRect().width + 14; }
@@ -1037,7 +1006,7 @@ document.getElementById('send-mail').addEventListener('click', function(){ build
     prev.disabled = track.scrollLeft <= 4; next.disabled = track.scrollLeft >= max - 4;
   }
   track.addEventListener('scroll', function(){ if(!raf) raf = requestAnimationFrame(function(){ raf = 0; update(); }); }, { passive:true });
-  addEventListener('resize', function(){ addMore(); update(); });
+  addEventListener('resize', update);
 
   /* gentle autoplay: only while visible and not being used */
   var hold = 0, inView = false;
@@ -1052,6 +1021,6 @@ document.getElementById('send-mail').addEventListener('click', function(){ build
   }, 5200);
 
   sec.hidden = false;
-  addMore(); update();
-  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ addMore(); update(); });
+  update();
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(update);
 })();
