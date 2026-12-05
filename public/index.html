@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GPStudioPh</title>
+<title>GP Studio PH — Photography</title>
 <meta name="description" content="Photography for birthdays, weddings, christenings, portraits and products. Browse the portfolio, pick a package and book online.">
 <meta name="theme-color" content="#0d0d0e">
 <link rel="manifest" href="manifest.webmanifest">
@@ -35,7 +35,6 @@
   <div class="top-r">
     <a class="soc" href="https://www.facebook.com/gpstudioph" target="_blank" rel="noopener">Facebook</a>
     <a class="soc" href="https://www.instagram.com/gpstudioph" target="_blank" rel="noopener">Instagram</a>
-    <button class="btn btn-sm btn-line" id="install" type="button" hidden>Install app</button>
   </div>
 </header>
 
@@ -124,7 +123,7 @@
 
       <div class="grid-3">
         <div class="field"><label for="f-name">Full name</label><input type="text" id="f-name" autocomplete="name"><div class="err">Enter your full name.</div></div>
-        <div class="field"><label for="f-contact">Contact #</label><input type="tel" id="f-contact" placeholder="09XX XXX XXXX" autocomplete="tel"><div class="err">Enter a contact number.</div></div>
+        <div class="field"><label for="f-contact">Contact #</label><input type="tel" id="f-contact" inputmode="numeric" maxlength="11" pattern="[0-9]{11}" placeholder="09123456789" autocomplete="tel"><div class="hint">11 digits, numbers only.</div><div class="err">Enter an 11-digit contact number (numbers only).</div></div>
         <div class="field"><label for="f-email">Email (optional)</label><input type="email" id="f-email" autocomplete="email" placeholder="you@example.com"><div class="hint">Add it to get a copy by email.</div><div class="err">Enter a valid email address.</div></div>
       </div>
 
@@ -172,12 +171,10 @@
 
     <div class="block" id="sign">
       <h3>Terms &amp; signature</h3>
-      <div class="terms">
-        Photography only, no videography. Unlimited shots; RAW and enhanced photos are uploaded to Google Drive within 1–3 days.
-        A 50% downpayment confirms the booking; the remaining balance is due on the day of the event, upon completion of service.
-        Out-of-town shoots aren't included in the starting rate and may vary depending on the location.
-      </div>
-      <div class="agree"><input type="checkbox" id="f-agree"><label for="f-agree">I agree to the package, schedule, and payment terms above.</label></div>
+      <div class="terms" id="terms-list"></div>
+      <div class="agree"><input type="checkbox" id="f-agree"><label for="f-agree">I have read and agree to the Terms and Agreement above.</label></div>
+      <div class="privacy" id="privacy-box" tabindex="0" aria-label="Data Privacy Notice"></div>
+      <div class="agree"><input type="checkbox" id="f-privacy"><label for="f-privacy">I have read and agree to the Data Privacy Notice.</label></div>
       <div class="field">
         <label>Signature</label>
         <canvas id="sigpad"></canvas>
@@ -195,7 +192,7 @@
 </main>
 
 <footer>
-  GP Studio PH · <a href="https://www.facebook.com/gpstudioph" target="_blank" rel="noopener">Facebook</a> · <a href="https://www.instagram.com/gpstudioph" target="_blank" rel="noopener">Instagram</a><br>Please like &amp; follow, thank you!<br><a href="#admin" id="open-admin" class="adm-link">Admin</a>
+  GP Studio PH · <a href="https://www.facebook.com/gpstudioph" target="_blank" rel="noopener">Facebook</a> · <a href="https://www.instagram.com/gpstudioph" target="_blank" rel="noopener">Instagram</a><br>Please like &amp; follow, thank you!
 </footer>
 
 <nav class="dock" id="dock" aria-label="Main">

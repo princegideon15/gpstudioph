@@ -149,6 +149,36 @@ document.getElementById('sig-clear').addEventListener('click', function(){
   ctx.clearRect(0,0,canvas.width,canvas.height); hasSig = false;
 });
 
+/* ---------- Agreement content (used on the page and in the PDF) ---------- */
+var TERMS = [
+  ['Photography Services Only','The package covers photography services only. Videography is not included.'],
+  ['Photo Coverage and Deliverables','Unlimited shots will be taken throughout the agreed coverage period. Both RAW (unedited) and enhanced (edited) photos will be uploaded to a private Google Drive folder within 1\u20133 days after the event.'],
+  ['Booking and Payment Terms','A 50% down payment is required to confirm and secure your booking. The remaining 50% balance must be settled on the day of the event, upon completion of the photography service.'],
+  ['Out-of-Town Services','The standard package rate covers locations within the agreed service area. Out-of-town bookings are not included in the base rate and may incur additional transportation or travel charges depending on the event location.'],
+  ['Cancellation and Refund Policy','All confirmed bookings are non-cancellable and non-refundable. Payments made are non-refundable once the booking has been confirmed. Please ensure that your event details and schedule are finalized before securing your reservation.'],
+  ['Agreement and Confirmation','By confirming a booking and making the required down payment, the client acknowledges and agrees to the terms and conditions stated above.']
+];
+var PRIVACY = {
+  intro: 'Your personal information is used by the Owner only for this photography service agreement. It is not stored anywhere on this page or any database. It is only received by the Owner through email or Messenger when you send the agreement. You keep all your rights under the Data Privacy Act of 2012 (RA 10173).',
+  collectTitle: 'What we collect',
+  collect: 'Name, contact details, address, and your signature.',
+  rightsTitle: 'Your rights',
+  rights: ['Be informed about how your data is used.','Access and correct your information.','Object to its use, or ask for it to be erased or blocked.','File a complaint with the National Privacy Commission.'],
+  outro: 'To exercise any of these rights, contact the Owner directly.'
+};
+document.getElementById('terms-list').innerHTML = '<h4>Terms and Agreement</h4><ol>' +
+  TERMS.map(function(t){ return '<li><b>' + t[0] + '</b>' + t[1] + '</li>'; }).join('') + '</ol>';
+document.getElementById('privacy-box').innerHTML = '<h4>Data Privacy Notice</h4><p>' + PRIVACY.intro + '</p>' +
+  '<h5>' + PRIVACY.collectTitle + '</h5><p>' + PRIVACY.collect + '</p>' +
+  '<h5>' + PRIVACY.rightsTitle + '</h5><ul>' + PRIVACY.rights.map(function(r){ return '<li>' + r + '</li>'; }).join('') + '</ul>' +
+  '<p>' + PRIVACY.outro + '</p>';
+
+/* Contact #: numbers only, max 11 digits */
+document.getElementById('f-contact').addEventListener('input', function(){
+  var v = this.value.replace(/\D/g, '').slice(0, 11);
+  if(v !== this.value) this.value = v;
+});
+
 /* ---------- Standard pop-up (success / failed / loading) ---------- */
 var POP_ICONS = {
   ok:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -183,7 +213,7 @@ function clearInvalid(e){
   var el = e.target, f = el.closest && el.closest('.field.invalid');
   if(!f) return;
   var v = (el.value || '').trim();
-  var ok = el.id === 'f-email' ? (!v || /^\S+@\S+\.\S+$/.test(v)) : !!v;
+  var ok = el.id === 'f-email' ? (!v || /^\S+@\S+\.\S+$/.test(v)) : el.id === 'f-contact' ? /^\d{11}$/.test(v) : !!v;
   if(ok) f.classList.remove('invalid');
 }
 document.addEventListener('input', clearInvalid);
@@ -200,7 +230,8 @@ function validate(){
   reqs.forEach(function(r){
     var el = document.getElementById(r[0]);
     var field = el.closest('.field');
-    if(!el.value){ field.classList.add('invalid'); ok = false; }
+    var bad = !el.value || (r[0] === 'f-contact' && !/^\d{11}$/.test(el.value));
+    if(bad){ field.classList.add('invalid'); ok = false; }
     else{ field.classList.remove('invalid'); }
   });
   var sigField = document.getElementById('sigpad').closest('.field');
@@ -210,16 +241,22 @@ function validate(){
 }
 
 function buildAgreement(mode){
-  var agreed = document.getElementById('f-agree').checked;
+  var agreed = document.getElementById('f-agree').checked, privacy = document.getElementById('f-privacy').checked;
   if(!validate()){
-    showPopup('bad', 'Some details are missing', agreed
+    showPopup('bad', 'Some details are missing', (agreed && privacy)
       ? 'Please complete the highlighted fields and sign before continuing.'
-      : 'Please complete the highlighted fields, sign, and tick the agreement box.', scrollToFirstProblem);
+      : 'Please complete the highlighted fields, sign, and tick both agreement boxes.', scrollToFirstProblem);
     return;
   }
   if(!agreed){
-    showPopup('bad', 'Agreement needed', 'Please tick the agreement box to continue.', function(){
+    showPopup('bad', 'Agreement needed', 'Please read the Terms and Agreement and tick the box to continue.', function(){
       document.getElementById('f-agree').scrollIntoView({ block:'center', behavior:'smooth' });
+    });
+    return;
+  }
+  if(!privacy){
+    showPopup('bad', 'Data privacy consent needed', 'Please read the Data Privacy Notice and tick the box to continue.', function(){
+      document.getElementById('f-privacy').scrollIntoView({ block:'center', behavior:'smooth' });
     });
     return;
   }
@@ -254,11 +291,14 @@ function buildAgreement(mode){
   doc.text('Date generated: ' + formatDatePretty(genDate), left, y); y += 24;
   doc.setTextColor(20);
 
+  function need(h){ if(y + h > 780){ doc.addPage(); y = 56; } }
   function sectionHeader(text){
+    need(44);
     doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(20);
     doc.text(text, left, y); y += 16;
   }
   function row(label, value){
+    need(20);
     doc.setFont('helvetica','bold'); doc.setFontSize(10);
     doc.text(label, left, y);
     doc.setFont('helvetica','normal'); doc.setFontSize(10);
@@ -289,16 +329,23 @@ function buildAgreement(mode){
   row('Balance', pesoPDF(balance));
   y += 8;
 
-  sectionHeader('Terms');
-  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(60);
-  var terms = 'Photography only — videography is not included. Unlimited photos are taken during coverage; ' +
-    'RAW and enhanced photos are uploaded to a Google Drive folder and provided within 1–3 days. ' +
-    'A 50% downpayment is required to confirm this booking, with the remaining balance due on the day of the event, ' +
-    'upon completion of service. Out-of-town shoots are not included in the starting rate and may vary depending on the location.';
-  var lines = doc.splitTextToSize(terms, width);
-  doc.text(lines, left, y); y += lines.length*13 + 20;
+  function para(text, size, gap, bold){
+    doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(bold ? 20 : 60);
+    doc.splitTextToSize(text, width).forEach(function(l){ need(size + 4); doc.text(l, left, y); y += size + 3.5; });
+    y += gap;
+  }
+  sectionHeader('Terms and Agreement');
+  TERMS.forEach(function(t, i){ need(46); para((i+1) + '. ' + t[0], 10, 0, true); para(t[1], 10, 6); });
+  y += 8;
+  sectionHeader('Data Privacy Notice');
+  para(PRIVACY.intro, 9, 6);
+  para(PRIVACY.collectTitle + ': ' + PRIVACY.collect, 9, 6);
+  para(PRIVACY.rightsTitle + ':', 9, 0, true);
+  PRIVACY.rights.forEach(function(r){ para('- ' + r, 9, 0); });
+  para(PRIVACY.outro, 9, 8);
+  para('The client confirmed having read and agreed to the Terms and Agreement and the Data Privacy Notice.', 9, 14, true);
   doc.setTextColor(20);
-
+  need(130);
   doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.text('Client signature', left, y); y += 8;
   var sigData = canvas.toDataURL('image/png');
   doc.addImage(sigData, 'PNG', left, y, 220, 70);
@@ -376,7 +423,8 @@ document.getElementById('send-mail').addEventListener('click', function(){ build
   /* ---------- API ---------- */
   var token=localStorage.getItem('gp_admin')||'';
   function api(path,o){
-    o=o||{}; o.headers=Object.assign({},o.headers); if(token) o.headers.Authorization='Bearer '+token;
+    o=o||{}; o.headers=Object.assign({},o.headers);
+    if(token){ o.headers.Authorization='Bearer '+token; if(!o.method||o.method==='GET') path+=(path.indexOf('?')<0?'?':'&')+'_='+Date.now(); }
     return fetch('/api'+path,o).then(function(r){
       return r.json().catch(function(){return {}}).then(function(j){
         if(!r.ok){ var e=new Error(j.error||('Error '+r.status)); e.status=r.status; throw e; } return j;
@@ -497,63 +545,107 @@ document.getElementById('send-mail').addEventListener('click', function(){ build
   ['s-total','s-down','s-balance'].forEach(function(id){ var el=document.getElementById(id);
     new MutationObserver(function(){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }).observe(el,{childList:true,characterData:true,subtree:true}); });
 
-  /* ---------- Admin: events + photo uploads ---------- */
-  var ad=$('#admin'), ab=$('#admin-body'), acur=null;
-  function openAdmin(){ ad.showModal(); token?adList():adLogin(); }
-  $('#open-admin').addEventListener('click',function(e){ e.preventDefault(); openAdmin(); });
+  /* ---------- Admin (open /admin or /#admin): events + photo uploads ---------- */
+  var ad=$('#admin'), ab=$('#admin-body'), aev=null, acur=null, aph=[], aloaded=false, aseq=0, aview='';
+  function isAdminUrl(){ return location.hash==='#admin'||/^\/admin\/?$/.test(location.pathname); }
+  function openAdmin(){ if(!ad.open) ad.showModal(); token?adList():adLogin(); }
   $('#admin-x').onclick=function(){ ad.close(); };
-  ad.addEventListener('close',function(){ if(location.hash==='#admin') history.replaceState(null,'',location.pathname+location.search); });
-  if(location.hash==='#admin') openAdmin();
+  ad.addEventListener('close',function(){ if(isAdminUrl()) history.replaceState(null,'','/'+location.search); });
+  addEventListener('hashchange',function(){ if(location.hash==='#admin') openAdmin(); });
+  if(isAdminUrl()) openAdmin();
+  function busy(btn,on,txt){ if(!btn) return; if(on){ btn._t=btn.textContent; btn.textContent=txt; btn.disabled=true; } else { btn.textContent=btn._t||btn.textContent; btn.disabled=false; } }
+  function rurl(p){ return p.remote||p.url; }
+
   function adLogin(msg){
     $('#admin-title').textContent='Admin';
     ab.innerHTML='<form id="lg" class="adm-form"><div class="field"><label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password" required></div>'+(msg?'<div class="err" style="display:block;margin:-8px 0 14px">'+esc(msg)+'</div>':'')+'<button class="btn btn-gold btn-full">Sign in</button></form>';
-    $('#lg').onsubmit=function(e){ e.preventDefault();
-      api('/login',{method:'POST',headers:JSONH,body:JSON.stringify({password:$('#pw').value})}).then(function(d){ token=d.token; localStorage.setItem('gp_admin',token); adList(); }).catch(function(er){ adLogin(er.message); }); };
+    $('#lg').onsubmit=function(e){ e.preventDefault(); var b=$('#lg button'); busy(b,true,'Signing in…');
+      api('/login',{method:'POST',headers:JSONH,body:JSON.stringify({password:$('#pw').value})}).then(function(d){ token=d.token; localStorage.setItem('gp_admin',token); aev=null; adList(); }).catch(function(er){ adLogin(er.message); }); };
     setTimeout(function(){ var p=$('#pw'); if(p) p.focus(); },60);
   }
-  function adOut(){ token=''; localStorage.removeItem('gp_admin'); adLogin(); }
-  function adFail(e){ if(e.status===401){ adOut(); toast('Session expired. Sign in again.'); } else toast(e.message); }
+  function adOut(){ token=''; aev=null; localStorage.removeItem('gp_admin'); adLogin(); }
+  function adFail(e){ if(e&&e.status===401){ adOut(); toast('Session expired. Sign in again.'); } else toast((e&&e.message)||'Something went wrong'); }
   function fields(e){
     return '<div class="grid-3"><div class="field"><label>Title</label><input id="f-t" type="text" value="'+esc(e.title)+'" required></div><div class="field"><label>Category</label><input id="f-c" type="text" list="cats" value="'+esc(e.category)+'" required></div><div class="field"><label>Date (optional)</label><input id="f-d" type="date" value="'+esc(e.event_date||'')+'"></div></div>';
   }
+  function catList(){
+    var cs=['Events','Weddings','Portraits','Products'].concat((aev||[]).map(function(e){return e.category}));
+    return '<datalist id="cats">'+cs.filter(function(c,i,a){return a.indexOf(c)===i}).map(function(c){return '<option value="'+esc(c)+'">'}).join('')+'</datalist>';
+  }
+
+  /* --- list: shows instantly from memory, refreshes quietly in the background --- */
+  function paintRows(){
+    var r=$('#rows'); if(!r) return;
+    r.innerHTML=!aev?'<p class="empty">Loading…</p>':aev.length?aev.map(function(e){return '<button class="adm-row" type="button" data-id="'+e.id+'"><b>'+esc(e.title)+'</b><small>'+esc(e.category)+' · '+e.count+' photo'+(e.count===1?'':'s')+'</small><span>›</span></button>'}).join(''):'<p class="empty">No events yet. Create your first one above.</p>';
+  }
   function adList(){
-    $('#admin-title').textContent='Events';
-    api('/events?all=1').then(function(d){
-      var ev=d.events||[], cs=['Events','Weddings','Portraits','Products'].concat(ev.map(function(e){return e.category})).filter(function(c,i,a){return a.indexOf(c)===i});
-      ab.innerHTML='<form id="ne" class="adm-form"><h4>New event</h4>'+fields({title:'',category:''})+'<datalist id="cats">'+cs.map(function(c){return '<option value="'+esc(c)+'">'}).join('')+'</datalist><button class="btn btn-gold">Create event</button></form>'+
-        (ev.length?ev.map(function(e){return '<button class="adm-row" type="button" data-id="'+e.id+'"><b>'+esc(e.title)+'</b><small>'+esc(e.category)+' · '+e.count+' photo'+(e.count===1?'':'s')+'</small><span>›</span></button>'}).join(''):'<p class="empty">No events yet. Create your first one above.</p>')+
-        '<p style="margin-top:18px"><button class="btn btn-line btn-sm" id="out" type="button">Sign out</button></p>';
-      $('#ne').onsubmit=function(e){ e.preventDefault();
-        api('/events',{method:'POST',headers:JSONH,body:JSON.stringify({title:$('#f-t').value,category:$('#f-c').value,event_date:$('#f-d').value||null})})
-          .then(function(d){ loadEvents(); adDetail(d.event.id); }).catch(adFail); };
-      $('#out').onclick=adOut;
-    }).catch(adFail);
+    aview='list'; acur=null; $('#admin-title').textContent='Events';
+    ab.innerHTML='<form id="ne" class="adm-form"><h4>New event</h4>'+fields({title:'',category:''})+catList()+'<button class="btn btn-gold">Create event</button></form><div id="rows"></div><p style="margin-top:18px"><button class="btn btn-line btn-sm" id="out" type="button">Sign out</button></p>';
+    paintRows();
+    $('#out').onclick=adOut;
+    $('#ne').onsubmit=function(e){ e.preventDefault(); var b=$('#ne button');
+      busy(b,true,'Creating…');
+      api('/events',{method:'POST',headers:JSONH,body:JSON.stringify({title:$('#f-t').value,category:$('#f-c').value,event_date:$('#f-d').value||null})})
+        .then(function(d){ var ev=d.event; ev.count=0; ev.cover=null; (aev=aev||[]).unshift(ev); acur=ev; aph=[]; aloaded=true; renderDetail(); })
+        .catch(function(er){ busy(b,false); adFail(er); }); };
+    api('/events?all=1').then(function(d){ aev=d.events||[]; if(aview==='list') paintRows(); }).catch(adFail);
   }
-  ab.addEventListener('click',function(e){ var r=e.target.closest('.adm-row'); if(r) adDetail(+r.getAttribute('data-id')); });
-  function adDetail(id){
+  ab.addEventListener('click',function(e){ var r=e.target.closest('.adm-row'); if(r) adOpen(+r.getAttribute('data-id')); });
+
+  /* --- detail --- */
+  function adOpen(id){
+    var ev=(aev||[]).filter(function(e){return e.id===id})[0]; if(!ev) return adList();
+    acur=ev; aph=[]; aloaded=false; renderDetail();
     api('/events?id='+id).then(function(d){
-      var e=d.event, ps=d.photos||[]; acur=e; $('#admin-title').textContent=e.title;
-      ab.innerHTML='<p><button class="btn btn-line btn-sm" id="bk" type="button">‹ All events</button></p>'+
-        '<form id="ed" class="adm-form">'+fields(e)+'<datalist id="cats"><option value="Events"><option value="Weddings"><option value="Portraits"><option value="Products"></datalist><div class="adm-act"><button class="btn btn-line btn-sm">Save details</button><button type="button" class="btn btn-sm btn-bad" id="de">Delete event</button></div></form>'+
-        '<label class="drop" id="drop"><input type="file" id="fi" accept="image/*" multiple hidden><b>Add photos</b><small>Tap to choose, or drop images here. They’re resized automatically.</small><span id="prog"></span></label>'+
-        '<div class="adm-grid" id="ag">'+ps.map(function(p){ var on=e.cover_photo_id===p.id;
-          return '<figure class="ap"><img src="'+esc(p.url)+'" alt="" loading="lazy"><figcaption><button type="button" data-cover="'+p.id+'" class="'+(on?'on':'')+'">'+(on?'Cover':'Set cover')+'</button><button type="button" data-del="'+p.id+'" aria-label="Delete photo">×</button></figcaption></figure>'; }).join('')+'</div>';
-      $('#bk').onclick=adList;
-      $('#ed').onsubmit=function(ev){ ev.preventDefault();
-        api('/events?id='+id,{method:'PATCH',headers:JSONH,body:JSON.stringify({title:$('#f-t').value,category:$('#f-c').value,event_date:$('#f-d').value||null})}).then(function(){ toast('Saved'); loadEvents(); adDetail(id); }).catch(adFail); };
-      $('#de').onclick=function(){ if(confirm('Delete “'+e.title+'” and all its photos? This can’t be undone.')) api('/events?id='+id,{method:'DELETE'}).then(function(){ toast('Event deleted'); loadEvents(); adList(); }).catch(adFail); };
-      $('#fi').onchange=function(){ upload(this.files); };
-      var dr=$('#drop');
-      ['dragenter','dragover'].forEach(function(n){ dr.addEventListener(n,function(ev){ ev.preventDefault(); dr.classList.add('over'); }); });
-      ['dragleave','drop'].forEach(function(n){ dr.addEventListener(n,function(ev){ ev.preventDefault(); dr.classList.remove('over'); }); });
-      dr.addEventListener('drop',function(ev){ upload(ev.dataTransfer.files); });
-      $('#ag').onclick=function(ev){
-        var c=ev.target.closest('[data-cover]'), x=ev.target.closest('[data-del]');
-        if(c) api('/events?id='+id,{method:'PATCH',headers:JSONH,body:JSON.stringify({cover_photo_id:+c.getAttribute('data-cover')})}).then(function(){ loadEvents(); adDetail(id); }).catch(adFail);
-        if(x&&confirm('Delete this photo?')) api('/photos?id='+x.getAttribute('data-del'),{method:'DELETE'}).then(function(){ loadEvents(); adDetail(id); }).catch(adFail);
-      };
+      if(acur!==ev) return;
+      var pend=aph.filter(function(p){return p.pending}); Object.assign(ev,d.event);
+      aph=d.photos.concat(pend); aloaded=true; paintGrid();
     }).catch(adFail);
   }
+  function renderDetail(){
+    var e=acur; aview='detail'; $('#admin-title').textContent=e.title;
+    ab.innerHTML='<p><button class="btn btn-line btn-sm" id="bk" type="button">‹ All events</button></p>'+
+      '<form id="ed" class="adm-form">'+fields(e)+catList()+'<div class="adm-act"><button class="btn btn-line btn-sm">Save details</button><button type="button" class="btn btn-sm btn-bad" id="de">Delete event</button></div></form>'+
+      '<label class="drop" id="drop"><input type="file" id="fi" accept="image/*" multiple hidden><b>Add photos</b><small>Tap to choose, or drop images here. They’re resized automatically.</small><span id="prog"></span></label>'+
+      '<div class="adm-grid" id="ag"></div>';
+    paintGrid();
+    $('#bk').onclick=adList;
+    $('#ed').onsubmit=function(ev){ ev.preventDefault(); var b=$('#ed .btn-line'), t=$('#f-t').value, c=$('#f-c').value, d=$('#f-d').value||null;
+      busy(b,true,'Saving…');
+      api('/events?id='+e.id,{method:'PATCH',headers:JSONH,body:JSON.stringify({title:t,category:c,event_date:d})})
+        .then(function(){ e.title=t.trim(); e.category=c.trim(); e.event_date=d; $('#admin-title').textContent=e.title; toast('Saved'); refreshPublic(); })
+        .catch(adFail).then(function(){ busy(b,false); }); };
+    $('#de').onclick=function(){ if(!confirm('Delete “'+e.title+'” and all its photos? This can’t be undone.')) return;
+      api('/events?id='+e.id,{method:'DELETE'}).then(function(){ aev=aev.filter(function(x){return x!==e}); toast('Event deleted'); refreshPublic(); adList(); }).catch(adFail); };
+    $('#fi').onchange=function(){ upload(this.files); this.value=''; };
+    var dr=$('#drop');
+    ['dragenter','dragover'].forEach(function(n){ dr.addEventListener(n,function(ev){ ev.preventDefault(); dr.classList.add('over'); }); });
+    ['dragleave','drop'].forEach(function(n){ dr.addEventListener(n,function(ev){ ev.preventDefault(); dr.classList.remove('over'); }); });
+    dr.addEventListener('drop',function(ev){ upload(ev.dataTransfer.files); });
+    $('#ag').onclick=function(ev){
+      var c=ev.target.closest('[data-cover]'), x=ev.target.closest('[data-del]');
+      if(c){ var id=+c.getAttribute('data-cover'), prev=e.cover_photo_id, pc=e.cover, p=aph.filter(function(q){return q.id===id})[0];
+        e.cover_photo_id=id; e.cover=rurl(p); paintGrid();
+        api('/events?id='+e.id,{method:'PATCH',headers:JSONH,body:JSON.stringify({cover_photo_id:id})}).then(refreshPublic).catch(function(er){ e.cover_photo_id=prev; e.cover=pc; paintGrid(); adFail(er); }); }
+      if(x&&confirm('Delete this photo?')){ var pid=x.getAttribute('data-del'), i=aph.map(function(q){return String(q.id)}).indexOf(pid), gone=aph.splice(i,1)[0];
+        e.count=Math.max(0,e.count-1); if(e.cover_photo_id===gone.id){ e.cover_photo_id=null; } e.cover=aph[0]?rurl(aph[0]):null; paintGrid();
+        api('/photos?id='+pid,{method:'DELETE'}).then(refreshPublic).catch(function(er){ aph.splice(i,0,gone); e.count++; paintGrid(); adFail(er); }); }
+    };
+  }
+  function paintGrid(){
+    var g=$('#ag'); if(!g||!acur) return;
+    if(!aloaded){ g.innerHTML='<p class="empty" style="grid-column:1/-1">Loading photos…</p>'; return; }
+    if(!aph.length){ g.innerHTML='<p class="empty" style="grid-column:1/-1">No photos yet. Add some above.</p>'; return; }
+    var first=aph[0];
+    g.innerHTML=aph.map(function(p){
+      var on=acur.cover_photo_id?p.id===acur.cover_photo_id:p===first;
+      return '<figure class="ap'+(p.pending?' pend':'')+'">'+(p.url?'<img src="'+esc(p.url)+'" alt="">':'')+(p.pending?'<span class="spin"></span>':
+        '<figcaption><button type="button" data-cover="'+p.id+'" class="'+(on?'on':'')+'">'+(on?'Cover':'Set cover')+'</button><button type="button" data-del="'+p.id+'" aria-label="Delete photo">×</button></figcaption>')+'</figure>';
+    }).join('');
+  }
+  function refreshPublic(){ loadEvents(); }
+
+  /* --- uploads: resize in the browser, 3 at a time, thumbnails appear instantly --- */
   function compress(file){
     return new Promise(function(res,rej){
       function draw(src){
@@ -567,22 +659,31 @@ document.getElementById('send-mail').addEventListener('click', function(){ build
   }
   async function upload(files){
     files=[].slice.call(files).filter(function(f){return /^image\//.test(f.type)});
-    if(!files.length) return toast('Choose image files'); var ok=0, pr=$('#prog');
-    for(var i=0;i<files.length;i++){
-      pr.textContent='Uploading '+(i+1)+' of '+files.length+'…';
-      try{ var c=await compress(files[i]);
-        await api('/photos?event_id='+acur.id+'&w='+c.w+'&h='+c.h,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:c.blob}); ok++;
-      }catch(e){ if(e.status===401) return adFail(e); toast(files[i].name+': '+e.message); }
+    if(!files.length) return toast('Choose image files');
+    if(!aloaded) return toast('Still loading this album. Try again in a moment.');
+    var ev=acur, list=aph, ok=0, done=0, queue=files.map(function(f,i){return i}), stop=false;
+    var pend=files.map(function(f){ return {id:'t'+(++aseq),url:'',pending:true}; });
+    pend.forEach(function(p){ list.push(p); }); paintGrid();
+    function prog(){ var el=$('#prog'); if(el&&acur===ev) el.textContent=done<files.length?'Uploading '+(done+1>files.length?files.length:done+1)+' of '+files.length+'…':''; }
+    function drop(p){ var i=list.indexOf(p); if(i>-1) list.splice(i,1); }
+    async function worker(){
+      while(queue.length&&!stop){
+        var i=queue.shift(), p=pend[i];
+        try{
+          var c=await compress(files[i]); p.url=URL.createObjectURL(c.blob); if(acur===ev) paintGrid();
+          var r=await api('/photos?event_id='+ev.id+'&w='+c.w+'&h='+c.h,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:c.blob});
+          p.id=r.photo.id; p.remote=r.photo.url; p.pending=false; ev.count++; if(!ev.cover) ev.cover=p.remote; ok++;
+        }catch(e){ drop(p); if(e.status===401){ stop=true; adFail(e); } else toast((files[i].name||'Photo')+': '+e.message); }
+        done++; prog(); if(acur===ev) paintGrid();
+      }
     }
-    toast(ok+' photo'+(ok===1?'':'s')+' uploaded'); loadEvents(); adDetail(acur.id);
+    prog();
+    await Promise.all([worker(),worker(),worker()]);
+    if(ok){ toast(ok+' photo'+(ok===1?'':'s')+' uploaded'); refreshPublic(); }
+    var el=$('#prog'); if(el) el.textContent='';
   }
 
-  /* ---------- PWA: install + offline ---------- */
-  var deferred=null, ib=$('#install'), standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-  addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferred=e; ib.hidden=false; });
-  addEventListener('appinstalled',function(){ ib.hidden=true; toast('GP Studio installed'); });
-  if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone) ib.hidden=false;
-  ib.addEventListener('click',function(){ if(deferred){ deferred.prompt(); deferred.userChoice.then(function(){ deferred=null; ib.hidden=true; }); } else toast('Tap Share, then Add to Home Screen'); });
+  /* ---------- PWA: offline + service worker ---------- */
   addEventListener('offline',function(){ toast('You’re offline. Browsing still works.'); });
   addEventListener('online',function(){ toast('Back online'); });
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)) addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
