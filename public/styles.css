@@ -243,3 +243,129 @@ dialog.sheet[open]{display:block;animation:sheet .4s var(--ease)}
 .btn:disabled{opacity:.65;cursor:wait}
 .btn.busy .ic{animation:pulse 1s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
+
+/* standard pop-up */
+dialog.pop{width:min(90vw,400px);height:auto;margin:auto;padding:0;background:transparent;border:0;overflow:visible}
+dialog.pop[open]{display:block;animation:pop .35s var(--ease)}
+.pop-card{background:var(--s1);border:1px solid var(--line2);border-radius:var(--r1);padding:32px 26px 24px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.pop-ic{width:68px;height:68px;border-radius:50%;margin:0 auto 18px;display:grid;place-items:center}
+.pop-ic svg{width:32px;height:32px}
+.pop.ok .pop-ic{background:rgba(156,207,156,.14);color:var(--ok)}
+.pop.bad .pop-ic{background:rgba(236,138,121,.14);color:var(--bad)}
+.pop.load .pop-ic{background:rgba(216,195,160,.12)}
+.pop-card h3{font-weight:400;font-size:24px;margin-bottom:6px}
+.pop-card p{margin:0 0 22px;font-size:15px}
+.pop.load .pop-card p{margin-bottom:6px}
+.spin{width:28px;height:28px;border:3px solid rgba(216,195,160,.25);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.terms h4,.privacy h4{font-size:20px;margin-bottom:10px;color:var(--tx)}
+.terms ol{margin:0;padding-left:20px}.terms li{margin-bottom:12px}
+.terms li b{display:block;font-weight:500;color:var(--tx)}
+.privacy{margin-top:26px;max-height:300px;overflow:auto;padding:18px 20px;background:var(--s1);border:1px solid var(--line2);border-radius:var(--r2);font-size:14px;color:#c6c2ba}
+.privacy p{margin:0 0 12px;font-size:14px;color:#c6c2ba}.privacy h5{margin:14px 0 4px;font:500 14px var(--fb);color:var(--tx)}
+.privacy ul{margin:0 0 12px;padding-left:20px}.privacy li{margin-bottom:4px}
+.ap.pend{opacity:.55}.ap .spin{position:absolute;inset:0;margin:auto}
+
+/* ======================= Effects pack ======================= */
+/* buttons: lift, sheen, glow, magnetic, ripple */
+.btn,.chip,.pkg-opt,.stepper button,.dock a,.sh-x{position:relative;overflow:hidden}
+.btn{translate:var(--tx,0px) var(--ty,0px);transition:transform .3s var(--ease),translate .25s var(--ease),background .25s,border-color .25s,color .25s,box-shadow .3s}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(0) scale(.96)}
+.btn-gold:hover{box-shadow:0 12px 34px rgba(216,195,160,.3)}
+.btn-gold::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);translate:-130% 0;transition:translate .8s var(--ease)}
+.btn-gold:hover::after{translate:130% 0}
+.btn-line:hover{background:rgba(255,255,255,.07);box-shadow:0 10px 28px rgba(0,0,0,.35)}
+#gen-pdf:hover .ic{animation:dl .8s var(--ease)}
+#send-mail:hover .ic{animation:ml .7s var(--ease)}
+@keyframes dl{30%{transform:translateY(4px)}60%{transform:translateY(-2px)}}
+@keyframes ml{25%{transform:rotate(-14deg) translateY(-2px)}60%{transform:rotate(8deg)}}
+.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.28;pointer-events:none;transform:scale(0);animation:rip .7s ease-out forwards}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+.brand img{transition:transform .7s var(--ease)}.brand:hover img{transform:rotate(-14deg) scale(1.1)}
+.pay-card img{transition:transform .5s var(--ease)}.pay-card:hover img{transform:scale(1.05) rotate(-1.5deg)}
+.pkg-opt{transition:.25s var(--ease)}.pkg-opt:hover{transform:translateY(-2px);border-color:var(--line2)}.pkg-opt:active{transform:scale(.98)}
+.stepper input.tick{animation:tick .35s var(--ease)}
+@keyframes tick{40%{transform:translateY(-5px);color:var(--gold)}}
+
+/* cards: cursor-following glow */
+.pkg-card,.avail-card,.pay-card,.summary{position:relative;isolation:isolate}
+.pkg-card::before,.avail-card::before,.pay-card::before,.summary::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%),rgba(216,195,160,.14),transparent 60%)}
+.pkg-card:hover::before,.avail-card:hover::before,.pay-card:hover::before,.summary:hover::before{opacity:1}
+.pkg-card.pulse{animation:ring .9s var(--ease)}
+@keyframes ring{from{box-shadow:0 0 0 0 rgba(216,195,160,.55)}to{box-shadow:0 0 0 22px rgba(216,195,160,0)}}
+.avail-card{transition:transform .4s var(--ease),border-color .3s}.avail-card:hover,.pay-card:hover{transform:translateY(-3px);border-color:var(--line2)}
+.pay-card{transition:transform .4s var(--ease),border-color .3s}
+.sec h2{position:relative}
+.sec h2::after{content:"";display:block;height:2px;width:0;margin-top:14px;background:var(--gold);transition:width 1.1s .25s var(--ease)}
+.sec h2.in::after,.sec h2:not(.rv)::after{width:64px}
+
+/* portfolio chips: sliding ink */
+.chips{position:relative}
+.ink{position:absolute;z-index:0;left:0;top:6px;width:0;height:0;border-radius:999px;background:var(--tx);pointer-events:none;transition:left .5s var(--ease),width .5s var(--ease),top .3s,height .3s}
+.chip{position:relative;z-index:1;transition:color .3s,border-color .3s,transform .25s var(--ease)}
+.chip:hover{transform:translateY(-2px);border-color:var(--tx)}
+.chip:active{transform:scale(.95)}
+.chip[aria-selected=true]{background:transparent;border-color:transparent;color:var(--bg)}
+
+/* portfolio tiles: scroll reveal, 3D tilt, glare, hover badge */
+.tile{animation:none;opacity:0;translate:0 32px;scale:.95;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--lift,0px));
+  transition:transform .35s var(--ease),box-shadow .35s,border-color .3s}
+.tile.vis{opacity:1;translate:0 0;scale:1;
+  transition:opacity .8s var(--ease) var(--d,0ms),translate .8s var(--ease) var(--d,0ms),scale .8s var(--ease) var(--d,0ms),transform .35s var(--ease),box-shadow .35s,border-color .3s}
+.tile.vis.out{opacity:0;translate:0 -18px;scale:.93;transition:opacity .25s,translate .25s,scale .25s}
+.tile:hover{--lift:-5px;border-color:var(--line2);box-shadow:0 24px 50px rgba(0,0,0,.5)}
+.tile::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.16),transparent 60%)}
+.tile:hover::before{opacity:1}
+.tile::after{content:"\2197";position:absolute;top:12px;right:12px;z-index:3;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:rgba(13,13,14,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line2);font-size:16px;opacity:0;scale:.5;transition:opacity .3s,scale .4s var(--ease)}
+.tile[data-i]::after{content:"\2922"}
+.tile:hover::after,.tile:focus-visible::after{opacity:1;scale:1}
+.cap{z-index:2}
+@media(hover:hover){
+  .cap small{max-height:0;opacity:0;overflow:hidden;transform:translateY(6px);transition:max-height .4s var(--ease),opacity .35s,transform .4s var(--ease)}
+  .tile:hover .cap small,.tile:focus-visible .cap small{max-height:22px;opacity:1;transform:none}
+}
+
+/* lightbox: directional slide + zoom */
+#lb-fig.to-open img{animation:lbO .45s var(--ease)}
+#lb-fig.to-next img{animation:lbN .45s var(--ease)}
+#lb-fig.to-prev img{animation:lbP .45s var(--ease)}
+@keyframes lbO{from{opacity:0;transform:scale(.92)}}
+@keyframes lbN{from{opacity:0;transform:translateX(48px) scale(.97)}}
+@keyframes lbP{from{opacity:0;transform:translateX(-48px) scale(.97)}}
+.lb-x,.lb-n,.sh-x{transition:transform .3s var(--ease),background .25s}
+.lb-x:hover,.sh-x:hover{transform:rotate(90deg) scale(1.08);background:rgba(255,255,255,.12)}
+.lb-n:hover{background:rgba(255,255,255,.14);scale:1.1}
+
+/* dock: sliding pill + icon hop */
+.dock a{position:relative;z-index:1}
+.dock-ind{position:absolute;z-index:0;top:6px;bottom:6px;left:0;width:0;border-radius:999px;background:rgba(255,255,255,.12);pointer-events:none;transition:left .5s var(--ease),width .5s var(--ease),opacity .3s}
+.dock a.on{background:transparent}
+.dock a.on svg{animation:hop .55s var(--ease)}
+@keyframes hop{40%{transform:translateY(-5px) scale(1.14)}}
+.dock a:not(.on):hover{color:var(--tx)}
+.dock .dock-cta{transition:transform .3s var(--ease),box-shadow .3s}.dock .dock-cta:hover{box-shadow:0 6px 22px rgba(216,195,160,.4)}
+
+/* scroll progress + hero cue */
+.sp{position:fixed;top:0;left:0;right:0;height:2px;z-index:70;pointer-events:none;background:linear-gradient(90deg,var(--gold2),var(--gold));transform-origin:0 50%;transform:scaleX(var(--p,0))}
+.cue{display:none}
+@media(min-width:900px){
+  .cue{display:flex;position:absolute;left:50%;bottom:34px;translate:-50% 0;z-index:2;align-items:center;gap:12px;font:500 11px var(--fb);letter-spacing:.22em;text-transform:uppercase;color:var(--mut);text-decoration:none;transition:color .3s}
+  .cue:hover{color:var(--tx)}
+  .cue i{width:1px;height:42px;background:linear-gradient(var(--gold),transparent);transform-origin:top;animation:cue 2.4s var(--ease) infinite}
+}
+@keyframes cue{0%{transform:scaleY(0)}55%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+
+/* ===== Dropdown + date field icons ===== */
+select{-webkit-appearance:none;-moz-appearance:none;appearance:none;cursor:pointer;padding-right:56px;background-repeat:no-repeat;background-position:right 10px center;background-size:30px 30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='15' fill='%23ffffff' fill-opacity='.07'/%3E%3Cpath d='M10 13l5 5 5-5' fill='none' stroke='%239b978f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");transition:border-color .2s,box-shadow .2s,background-color .2s}
+select:hover{border-color:rgba(255,255,255,.3);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='15' fill='%23ffffff' fill-opacity='.12'/%3E%3Cpath d='M10 13l5 5 5-5' fill='none' stroke='%23f3f0ea' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+select:focus{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='15' fill='%23d8c3a0' fill-opacity='.18'/%3E%3Cpath d='M10 13l5 5 5-5' fill='none' stroke='%23d8c3a0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+select:open{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='15' fill='%23d8c3a0' fill-opacity='.18'/%3E%3Cpath d='M10 17l5-5 5 5' fill='none' stroke='%23d8c3a0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+select:disabled{opacity:.6;cursor:not-allowed}
+select option{background:#1d1d1f;color:#f3f0ea}
+select::-ms-expand{display:none}
+.field input.flatpickr-input:not([type=hidden]){cursor:pointer;padding-right:56px;background-repeat:no-repeat;background-position:right 10px center;background-size:30px 30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='15' fill='%23ffffff' fill-opacity='.07'/%3E%3Crect x='8.5' y='9.5' width='13' height='12' rx='2.5' fill='none' stroke='%239b978f' stroke-width='1.6'/%3E%3Cpath d='M8.5 13.5h13M12 8v3M18 8v3' stroke='%239b978f' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}
+.field input.flatpickr-input:not([type=hidden]):hover,.field input.flatpickr-input.active:not([type=hidden]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='15' fill='%23d8c3a0' fill-opacity='.18'/%3E%3Crect x='8.5' y='9.5' width='13' height='12' rx='2.5' fill='none' stroke='%23d8c3a0' stroke-width='1.6'/%3E%3Cpath d='M8.5 13.5h13M12 8v3M18 8v3' stroke='%23d8c3a0' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");border-color:var(--gold)}
+input[type=date]::-webkit-calendar-picker-indicator,input[list]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.65;padding:6px;border-radius:50%;transition:opacity .2s,background .2s}
+input[type=date]::-webkit-calendar-picker-indicator:hover,input[list]::-webkit-calendar-picker-indicator:hover{opacity:1;background:rgba(216,195,160,.16)}
